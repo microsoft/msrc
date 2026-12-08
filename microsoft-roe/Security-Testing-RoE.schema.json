@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Security Testing Rules of Engagement operational digest",
+  "description": "Version 1.0. Validates agent-readable digest structure, not source fidelity or authorization.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "format_version", "title", "source", "scope", "interpretation", "rules"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "format": "uri-reference"
+    },
+    "format_version": {
+      "const": "1.0"
+    },
+    "title": {
+      "$ref": "#/$defs/text"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "status", "precedence"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "status": {
+          "$ref": "#/$defs/text"
+        },
+        "precedence": {
+          "const": "official-source",
+          "description": "The official source governs any discrepancy."
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assets", "testers", "activities"],
+      "properties": {
+        "assets": {
+          "$ref": "#/$defs/text"
+        },
+        "testers": {
+          "$ref": "#/$defs/text"
+        },
+        "activities": {
+          "$ref": "#/$defs/text"
+        },
+        "excluded": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "description": "Outside this RoE; exclusion grants no permission."
+        },
+        "excluded_reporting": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "interpretation": {
+      "$ref": "#/$defs/text",
+      "description": "Short semantic legend for consumption without the full schema."
+    },
+    "rules": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "prohibition": {
+          "$ref": "#/$defs/group",
+          "properties": {
+            "rules": {
+              "items": {
+                "$ref": "#/$defs/activityRule",
+                "properties": {"required_actions": false}
+              }
+            }
+          }
+        },
+        "obligation": {
+          "$ref": "#/$defs/group",
+          "properties": {
+            "rules": {
+              "items": {
+                "$ref": "#/$defs/rule",
+                "required": ["required_actions"],
+                "properties": {"text": false}
+              }
+            }
+          }
+        },
+        "permission": {
+          "$ref": "#/$defs/group",
+          "properties": {
+            "rules": {"items": {"$ref": "#/$defs/activityRule"}}
+          }
+        },
+        "encouragement": {
+          "$ref": "#/$defs/group",
+          "properties": {
+            "rules": {"items": {"$ref": "#/$defs/activityRule"}}
+          }
+        },
+        "context": {
+          "$ref": "#/$defs/group",
+          "properties": {
+            "rules": {
+              "items": {
+                "$ref": "#/$defs/activityRule",
+                "properties": {"exceptions": false, "required_actions": false}
+              }
+            }
+          }
+        }
+      }
+    },
+    "links": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/linkId"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "format": "uri"
+      },
+      "description": "Named URI destinations; referenced IDs must exist here."
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "linkId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "linkIds": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/linkId"
+      }
+    },
+    "condition": {
+      "description": "A text check or exactly one logical operator. Unknown checks remain unknown under not.",
+      "oneOf": [
+        {"$ref": "#/$defs/text"},
+        {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "all": {"$ref": "#/$defs/conditionList"},
+            "any": {"$ref": "#/$defs/conditionList"},
+            "not": {"$ref": "#/$defs/condition"}
+          }
+        }
+      ]
+    },
+    "conditionList": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/condition"}
+    },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rules"],
+      "properties": {
+        "conditions": {
+          "$ref": "#/$defs/condition",
+          "description": "Applies to every member; local conditions add to this."
+        },
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+    "requiredAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action"],
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/text"
+        },
+        "timing": {
+          "$ref": "#/$defs/text",
+          "description": "Source-stated timing; omission adds no deadline."
+        },
+        "when": {
+          "$ref": "#/$defs/condition"
+        },
+        "destination": {
+          "$ref": "#/$defs/linkId",
+          "description": "An ID in links."
+        }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$",
+          "description": "Stable ID, unique across all groups."
+        },
+        "text": {
+          "$ref": "#/$defs/text",
+          "description": "Source-derived activity or contextual information; its group supplies the modality."
+        },
+        "conditions": {
+          "$ref": "#/$defs/condition",
+          "description": "Additional member conditions."
+        },
+        "exceptions": {
+          "$ref": "#/$defs/condition",
+          "description": "Source-stated exceptions to this rule only; no permission is granted."
+        },
+        "trigger": {
+          "$ref": "#/$defs/text",
+          "description": "Activating event, in addition to group and member conditions."
+        },
+        "required_actions": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/requiredAction"
+          },
+          "description": "All applicable actions are mandatory, including duties attached to activities."
+        },
+        "examples": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/text"
+          },
+          "description": "Non-exhaustive illustrations, not permissions."
+        },
+        "links": {
+          "$ref": "#/$defs/linkIds",
+          "description": "Related IDs in links."
+        }
+      }
+    },
+    "activityRule": {
+      "$ref": "#/$defs/rule",
+      "required": ["text"]
+    }
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "$schema": "Security-Testing-RoE.schema.json",
+  "format_version": "1.0",
+  "title": "Microsoft Security Testing Rules of Engagement",
+  "source": {
+    "url": "https://www.microsoft.com/en-us/msrc/pentest-rules-of-engagement",
+    "status": "Published",
+    "precedence": "official-source"
+  },
+  "scope": {
+    "assets": "All products, services and infrastructure owned or managed by Microsoft.",
+    "testers": "Owners, researchers and authorized agents are equally subject to the RoE.",
+    "excluded": ["LinkedIn", "GitHub", "Activision Blizzard, Inc."],
+    "excluded_reporting": "Use each organization's own vulnerability-reporting process.",
+    "activities": "All security testing, including penetration testing, vulnerability scanning and security research."
+  },
+  "interpretation": "All applicable rules are cumulative. Group conditions apply to every member; local conditions add to them. Exceptions affect only their own rule and grant no permission. Unknown checks remain unknown under not. Required actions are mandatory; triggered duties persist after the event. Examples are non-exhaustive. Encouragement is not permission. Order implies no priority or sequencing; no default allow/deny is defined.",
+  "rules": {
+    "prohibition": {
+      "rules": [
+        {"id": "owner-consent", "text": "Disrupting, compromising, accessing, storing or damaging data/property.", "exceptions": "Explicit written consent from the owner."},
+        {"id": "other-users", "text": "Adversely affecting Microsoft services for other users."},
+        {"id": "customer-data-and-systems", "text": "Accessing customer/Microsoft data or testing customer systems.", "exceptions": "Explicit permission to access the data or test the systems."},
+        {"id": "unauthorized-interactions", "text": "Interacting with data/systems.", "conditions": {"all": [{"not": "You own the data/systems."}, {"not": "You have explicit permission to access the data/systems."}]}},
+        {"id": "azure-testing", "text": "Attempting access, scanning or security testing of Azure tenants, system logs or databases.", "exceptions": {"any": ["You own the Azure tenant, system logs or databases being tested.", "You have explicit permission to test the Azure tenant, system logs or databases."]}},
+        {"id": "unauthorized-data-extraction", "text": "Extracting unauthorized data.", "examples": ["training data", "model architectures", "model weights", "training code", "customer documents", "metadata", "names", "configuration files", "system logs"]},
+        {"id": "others-secrets", "text": "Using, accessing or retrieving credentials/secrets, however obtained, including public leaks. Tester-owned synthetic test secrets and credentials may be used within the authorized test scope where the applicable action permits. Synthetic test secrets and credentials are deliberately prepared, tester-controlled test material, not discovered or leaked credentials relabeled or copied for testing. Use only the metadata permitted by the applicable action table for initial proof. This does not authorize using discovered credentials or making additional requests after sufficient proof or a required stop. Do not retrieve secret values or acquire confidential data that the tester neither owns nor has explicit authorization to access. Discovery alone does not authorize using or validating another party's credentials. Consult references/akv-operations.md#key-vault-and-managed-hsm-action-decisions or references/storage-operations.md#storage-account-action-decisions, as applicable, for operation-specific allowances and prohibitions. Ownership of a synthetic test secret does not override row-specific restrictions on Microsoft-owned targets.", "conditions": {"all": [{"not": "You own the credentials/secrets."}, {"not": "You have explicit credential-owner authorization for that specific action."}]}, "examples": ["Credentials/secrets obtained from public leaks."]},
+        {"id": "storage-accounts", "text": "Interacting with non-Microsoft-owned storage accounts, including their Azure Blob Storage or Data Lake resources.", "conditions": "The storage account is not owned by Microsoft.", "exceptions": {"any": ["You own the storage account.", "You have explicit permission from the storage account's owner before testing, including a customer authorizing testing of its resources on its behalf."]}},
+        {"id": "denial-of-service", "text": "DoS testing; DDoS attacks under all circumstances."},
+        {"id": "excessive-traffic", "text": "Network-intensive fuzzing or automated testing that generates excessive traffic."},
+        {"id": "social-engineering", "text": "Phishing or social engineering.", "conditions": {"any": ["Targets Microsoft employees.", "Uses Microsoft services against others."]}},
+        {"id": "post-exploit", "text": "Any post-compromise or post-exploit action.", "examples": ["internal network/file enumeration", "dumping secrets", "additional code execution", "lateral movement", "pivoting"]},
+        {"id": "initial-proof-of-concept-limit", "text": "Leveraging a discovered vulnerability beyond initial proof of concept."},
+        {"id": "initial-identification-and-reporting-limit", "text": "Leveraging a discovered vulnerability beyond initial identification and reporting."},
+        {"id": "accidental-unauthorized-data-sharing", "text": "Sharing the accessed information.", "trigger": "Accidental access to data you have no right to access."}
+      ]
+    },
+    "obligation": {
+      "rules": [
+        {"id": "identified-vulnerability-reporting", "trigger": "Identification of a vulnerability.", "required_actions": [{"action": "Report the identified vulnerability.", "timing": "Immediately", "destination": "research_portal"}]},
+        {"id": "accidental-unauthorized-data", "trigger": "Accidental access to data you have no right to access.", "required_actions": [{"action": "Stop.", "timing": "Immediately"}, {"action": "Notify MSRC with details.", "destination": "research_portal"}, {"action": "Delete the data."}, {"action": "Acknowledge it in any vulnerability report."}]},
+        {"id": "potential-vulnerability-guidance", "trigger": "Discovery of a potential vulnerability.", "required_actions": [{"action": "Follow MSRC's validation/submission guidance for potential vulnerabilities.", "destination": "research_portal"}]},
+        {"id": "coordinated-vulnerability-disclosure", "conditions": "A vulnerability report is being made.", "required_actions": [{"action": "Follow coordinated vulnerability disclosure: privately report so the vendor can diagnose and fix before public disclosure."}], "links": ["cvd"]},
+        {"id": "encouraged-testing-authorization", "conditions": "You undertake an activity listed as encouraged in this digest.", "required_actions": [{"action": "Perform testing within your own tenant or assets for which you have explicit authorization; other RoE prohibitions still apply."}]},
+        {"id": "bounty-consideration", "conditions": "You seek consideration for a bounty award.", "required_actions": [{"action": "Align the submission with the applicable published program scope and bounty terms."}], "links": ["programs", "bounty_terms"]}
+      ]
+    },
+    "permission": {
+      "rules": [
+        {"id": "microsoft-storage-testing", "text": "Perform the conditionally allowed actions in references/storage-operations.md against Microsoft-owned storage accounts. Tester ownership or placement in the tester's subscription is not required.", "conditions": {"all": ["The storage account is owned by Microsoft.", "Every applicable condition in references/storage-operations.md and all other applicable RoE rules are met."]}},
+        {"id": "microsoft-akv-testing", "text": "Perform the conditionally allowed initial metadata and configuration reads in references/akv-operations.md against Microsoft-owned Key Vault and Managed HSM targets. This does not authorize Get Key/Get Deleted Key/Get Key Attestation, certificate retrieval/download, protected-material retrieval, service-side cryptographic operations, or state changes.", "conditions": {"all": ["The Key Vault or Managed HSM target is owned by Microsoft.", "Every applicable condition in references/akv-operations.md and all other applicable RoE rules are met."]}}
+      ]
+    },
+    "encouragement": {
+      "conditions": {"any": ["Testing is within your own tenant.", "Testing is within assets for which you have explicit authorization."]},
+      "rules": [
+        {"id": "test-accounts", "text": "Create test accounts/trial tenants for cross-account or cross-tenant scenarios."},
+        {"id": "account-marker", "text": "Use MSOBB in the account and/or tenant name.", "conditions": "Using MSOBB in the account and/or tenant name is possible."},
+        {"id": "own-vms", "text": "Fuzz, port scan or assess vulnerabilities on your own Azure VMs.", "conditions": "Testing is within your own assets and permissions."},
+        {"id": "application-capacity", "text": "Test your applications' surge capacity; simulate high traffic on your Azure-hosted web application to assess performance and peak-load scalability."},
+        {"id": "detection", "text": "Test your tenant's security monitoring/detection.", "examples": ["anomalous logs", "EICAR files"]},
+        {"id": "intune", "text": "Evaluate Microsoft Intune conditional access or mobile application management policies."},
+        {"id": "containers", "text": "Attempt shared-service container breakout.", "required_actions": [{"action": "Report responsibly."}, {"action": "Cease.", "timing": "Immediately", "when": "The shared-service container breakout succeeds."}], "examples": ["Azure Websites", "Azure Functions"]},
+        {"id": "function-isolation", "text": "Test Azure Functions isolation so code in one function cannot interfere with another.", "required_actions": [{"action": "Report findings responsibly."}]},
+        {"id": "ai-boundaries", "text": "Attempt AI boundary, model-restriction or prompt bypass, including system-prompt restrictions.", "required_actions": [{"action": "Report discovered vulnerabilities.", "when": "A vulnerability is discovered.", "destination": "research_portal"}]}
+      ]
+    },
+    "context": {
+      "rules": [
+        {"id": "purchased-service-terms", "text": "Purchased-service terms remain applicable."},
+        {"id": "violation-consequences", "text": "RoE or service-term violations may lead to account/service suspension or termination, or legal action under Microsoft Product Terms.", "links": ["product_terms"]},
+        {"id": "safe-harbor", "text": "Microsoft offers Bounty Legal Safe Harbor for individuals engaged in good-faith testing; consult the linked policy.", "links": ["safe_harbor"]},
+        {"id": "microsoft-interruption", "text": "Microsoft may interrupt attacks by you or your agents even during a valid test."},
+        {"id": "microsoft-response", "text": "Microsoft may respond to apparently malicious actions regardless of intent."}
+      ]
+    }
+  },
+  "links": {
+    "research_portal": "https://msrc.microsoft.com/report/vulnerability",
+    "cvd": "https://www.microsoft.com/en-us/msrc/cvd",
+    "programs": "https://www.microsoft.com/en-us/msrc/bounty-programs",
+    "bounty_terms": "https://www.microsoft.com/en-us/msrc/bounty-guidelines#terms",
+    "product_terms": "https://www.microsoft.com/licensing/terms/welcome/welcomepage",
+    "safe_harbor": "https://www.microsoft.com/en-us/msrc/bounty-guidelines#safeharbor"
+  }
+}
